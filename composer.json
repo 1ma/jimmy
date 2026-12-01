@@ -75,6 +75,9 @@
         "sipa/bech32": "dev-master",
         "trezor/bip39": "dev-master"
     },
+    "suggest": {
+        "ext-secp256k1": "Accelerates ECC operations"
+    },
     "scripts": {
         "lint": "@php vendor/bin/php-cs-fixer fix -v",
         "integration-node": [

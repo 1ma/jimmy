@@ -16,6 +16,7 @@ final readonly class PublicKey
 {
     public ?S256Field $x;
     public ?S256Field $y;
+    private ?\secp256k1_pubkey $ext;
 
     public function __construct(?S256Field $x, ?S256Field $y)
     {
@@ -27,8 +28,10 @@ final readonly class PublicKey
             throw new \InvalidArgumentException("Point ({$x->num},{$y->num}) is not on the a=0 b=7 curve");
         }
 
-        $this->x = $x;
-        $this->y = $y;
+        $this->x   = $x;
+        $this->y   = $y;
+        $this->ext = \function_exists('secp256k1_ec_pubkey_parse') && !$this->atInfinity() ?
+            secp256k1_ec_pubkey_parse($this->sec()) : null;
     }
 
     public static function infinity(): self
@@ -155,6 +158,10 @@ final readonly class PublicKey
      */
     public function ecdsa(\GMP $z, Signature $sig): bool
     {
+        if (\function_exists('secp256k1_ecdsa_verify') && null !== $this->ext && null !== $sig->ext) {
+            return secp256k1_ecdsa_verify($sig->ext, Encoding\Endian::toBE($z, 32), $this->ext);
+        }
+
         $sInv = gmp_powm($sig->s, S256Params::N() - 2, S256Params::N());
 
         $u = ($z * $sInv)      % S256Params::N();

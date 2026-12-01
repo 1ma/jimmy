@@ -10,6 +10,7 @@ final readonly class Signature
 {
     public \GMP $r;
     public \GMP $s;
+    private(set) ?\secp256k1_ecdsa_signature $ext;
 
     public function __construct(\GMP $r, \GMP $s, bool $allowLargeS = false)
     {
@@ -17,8 +18,10 @@ final readonly class Signature
             throw new \InvalidArgumentException('s is larger than N/2');
         }
 
-        $this->r = $r;
-        $this->s = $s;
+        $this->r   = $r;
+        $this->s   = $s;
+        $this->ext = \function_exists('secp256k1_ecdsa_signature_parse_compact') && !$allowLargeS && 64 === \strlen($ser = $this->bip340()) ?
+            secp256k1_ecdsa_signature_parse_compact($ser) ?: null : null;
     }
 
     /**
@@ -92,6 +95,10 @@ final readonly class Signature
 
     public function der(): string
     {
+        if (\function_exists('secp256k1_ecdsa_signature_serialize_der') && null !== $this->ext) {
+            return secp256k1_ecdsa_signature_serialize_der($this->ext);
+        }
+
         $rBytes = gmp_export($this->r);
         if (unpack('C', $rBytes[0])[1] & 0x80) {
             $rBytes = "\x00".$rBytes;
