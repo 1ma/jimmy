@@ -8,19 +8,25 @@ jobs:
     runs-on: ubuntu-latest
     env:
       NODE_DEBUGLOG: 1
+      PHP_CS_FIXER_IGNORE_ENV: 1
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: [ '8.5', '8.6' ]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
         with:
-          php-version: '8.5'
+          php-version: ${{ matrix.php-version }}
           coverage: pcov
       - run: composer install
       - run: php vendor/bin/php-cs-fixer check -v
       - run: composer integration-node
       - run: php vendor/bin/phpunit
-      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+      - if: ${{ matrix.php-version == '8.6' }}
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
         with:
           file: build/coverage.xml
           format: clover
