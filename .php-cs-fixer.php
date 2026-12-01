@@ -8,7 +8,7 @@ $finder = PhpCsFixer\Finder::create()
         __DIR__.'/tests',
     ]);
 
-return (new PhpCsFixer\Config())
+return new PhpCsFixer\Config()
     ->setFinder($finder)
     ->setParallelConfig(PhpCsFixer\Runner\Parallel\ParallelConfigFactory::detect())
     ->setRiskyAllowed(true)
@@ -18,5 +18,6 @@ return (new PhpCsFixer\Config())
         'array_indentation'      => true,
         'binary_operator_spaces' => ['default' => 'align_single_space_minimal'],
         'declare_strict_types'   => true,
+        'modifier_keywords'      => ['elements' => ['const', 'method']],
     ])
     ->setUsingCache(false);
