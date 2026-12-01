@@ -72,6 +72,7 @@ To further emphasize it the library assumes that it runs on testnet by default i
 - [ ] [BIP-0370]: Partially Signed Bitcoin Transaction Format Version 2
 - [ ] [BIP-0371]: Taproot Fields for PSBT
 - [X] [Wycheproof ECDSA compliance]
+- [ ] Native [secp256k1-php] acceleration
 
 ## How
 
@@ -106,3 +107,4 @@ To reiterate, this code is certainly vulnerable to timing side-channel attacks a
 [BIP-0370]: https://bips.xyz/370
 [BIP-0371]: https://bips.xyz/371
 [Wycheproof ECDSA compliance]: https://github.com/1ma/jimmy/pull/1
+[secp256k1-php]: https://github.com/1ma/secp256k1-php
