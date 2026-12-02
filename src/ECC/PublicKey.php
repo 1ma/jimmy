@@ -18,7 +18,7 @@ final readonly class PublicKey
     public ?S256Field $y;
     private ?\secp256k1_pubkey $ext;
 
-    public function __construct(?S256Field $x, ?S256Field $y)
+    public function __construct(?S256Field $x, ?S256Field $y, ?\secp256k1_pubkey $ext = null)
     {
         if ((null === $x && null !== $y) || (null === $y && null !== $x)) {
             throw new \InvalidArgumentException('If one coordinate is null the other must be null too');
@@ -30,8 +30,8 @@ final readonly class PublicKey
 
         $this->x   = $x;
         $this->y   = $y;
-        $this->ext = \function_exists('secp256k1_ec_pubkey_parse') && !$this->atInfinity() ?
-            secp256k1_ec_pubkey_parse($this->sec()) : null;
+        $this->ext = $ext ?? (\function_exists('secp256k1_ec_pubkey_parse') && !$this->atInfinity()
+            ? secp256k1_ec_pubkey_parse($this->sec()) : null);
     }
 
     public static function infinity(): self
@@ -120,6 +120,18 @@ final readonly class PublicKey
             throw new \InvalidArgumentException('Invalid SEC data format');
         }
 
+        if (\function_exists('secp256k1_ec_pubkey_parse')) {
+            if (false !== ($extPub = secp256k1_ec_pubkey_parse($sec))) {
+                $ser = secp256k1_ec_pubkey_serialize($extPub, \SECP256K1_EC_UNCOMPRESSED);
+
+                return new self(
+                    new S256Field(substr($ser, 1, 32)),
+                    new S256Field(substr($ser, 33, 32)),
+                    $extPub
+                );
+            }
+        }
+
         if ("\x04" === $sec[0]) {
             return new self(
                 new S256Field(substr($sec, 1, 32)),
@@ -177,6 +189,13 @@ final readonly class PublicKey
      */
     public function schnorr(string $msg, Signature $sig): bool
     {
+        if (\function_exists('secp256k1_schnorrsig_verify') && null !== $this->ext) {
+            $parity = 0;
+            $xonly  = secp256k1_xonly_pubkey_from_pubkey($this->ext, $parity);
+
+            return secp256k1_schnorrsig_verify($sig->bip340(), $msg, $xonly);
+        }
+
         $P = $this;
         $r = $sig->r;
         $s = $sig->s;

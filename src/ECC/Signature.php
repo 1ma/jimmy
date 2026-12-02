@@ -12,7 +12,7 @@ final readonly class Signature
     public \GMP $s;
     private(set) ?\secp256k1_ecdsa_signature $ext;
 
-    public function __construct(\GMP $r, \GMP $s, bool $allowLargeS = false)
+    public function __construct(\GMP $r, \GMP $s, bool $allowLargeS = false, ?\secp256k1_ecdsa_signature $ext = null)
     {
         if (!$allowLargeS && $s > S256Params::Ndiv2()) {
             throw new \InvalidArgumentException('s is larger than N/2');
@@ -20,8 +20,8 @@ final readonly class Signature
 
         $this->r   = $r;
         $this->s   = $s;
-        $this->ext = \function_exists('secp256k1_ecdsa_signature_parse_compact') && !$allowLargeS && 64 === \strlen($ser = $this->bip340()) ?
-            secp256k1_ecdsa_signature_parse_compact($ser) ?: null : null;
+        $this->ext = $ext ?? (\function_exists('secp256k1_ecdsa_signature_parse_compact') && !$allowLargeS && 64 === \strlen($ser = $this->bip340())
+            ? secp256k1_ecdsa_signature_parse_compact($ser) ?: null : null);
     }
 
     /**

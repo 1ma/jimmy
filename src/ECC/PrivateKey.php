@@ -20,6 +20,20 @@ final readonly class PrivateKey
         }
 
         $this->secret = $secret;
+
+        if (\function_exists('secp256k1_ec_pubkey_create')) {
+            if (false !== ($extPub = secp256k1_ec_pubkey_create($this->ser256()))) {
+                $uncompressed = secp256k1_ec_pubkey_serialize($extPub, \SECP256K1_EC_UNCOMPRESSED);
+                $this->pubKey = new PublicKey(
+                    new S256Field(substr($uncompressed, 1, 32)),
+                    new S256Field(substr($uncompressed, 33, 32)),
+                    $extPub
+                );
+
+                return;
+            }
+        }
+
         $this->pubKey = S256Params::G()->scalarMul($this->secret);
     }
 
@@ -33,6 +47,14 @@ final readonly class PrivateKey
      */
     public function ecdsa(\GMP $z): Signature
     {
+        if (\function_exists('secp256k1_ecdsa_sign')) {
+            if (false !== ($sig = secp256k1_ecdsa_sign(Encoding\Endian::toBE($z, 32), $this->ser256()))) {
+                $ser = secp256k1_ecdsa_signature_serialize_compact($sig);
+
+                return new Signature(gmp_import(substr($ser, 0, 32)), gmp_import(substr($ser, 32, 32)), ext: $sig);
+            }
+        }
+
         $k = $this->computeRFC6979KParam($z);
 
         $r    = S256Params::G()->scalarMul($k)->x->num;
@@ -53,6 +75,14 @@ final readonly class PrivateKey
     {
         if (null !== $auxRand && 32 !== \strlen($auxRand)) {
             throw new \InvalidArgumentException('auxRand must be exactly 32 bytes long');
+        }
+
+        if (\function_exists('secp256k1_schnorrsig_sign32') && 32 === \strlen($msg)) {
+            if (false !== ($keypair = secp256k1_keypair_create($this->ser256()))) {
+                if (false !== ($sig64 = secp256k1_schnorrsig_sign32($msg, $keypair, $auxRand))) {
+                    return new Signature(gmp_import(substr($sig64, 0, 32)), gmp_import(substr($sig64, 32, 32)), true);
+                }
+            }
         }
 
         $d0 = $this->secret;
