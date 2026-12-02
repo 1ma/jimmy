@@ -72,7 +72,7 @@ To further emphasize it the library assumes that it runs on testnet by default i
 - [ ] [BIP-0370]: Partially Signed Bitcoin Transaction Format Version 2
 - [ ] [BIP-0371]: Taproot Fields for PSBT
 - [X] [Wycheproof ECDSA compliance]
-- [ ] Native [secp256k1-php] acceleration
+- [X] Native [secp256k1-php] acceleration
 
 ## How
 
