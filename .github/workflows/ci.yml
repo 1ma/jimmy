@@ -13,34 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         php-version: [ '8.5', '8.6' ]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2.40.0
-        with:
-          php-version: ${{ matrix.php-version }}
-          coverage: pcov
-      - run: composer install
-      - run: php vendor/bin/php-cs-fixer check -v
-      - run: composer integration-node
-      - run: php vendor/bin/phpunit
-      - if: ${{ matrix.php-version == '8.6' }}
-        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
-        with:
-          file: build/coverage.xml
-          format: clover
-
-  test-ext:
-    name: CI + secp256k1-php
-    runs-on: ubuntu-latest
-    env:
-      NODE_DEBUGLOG: 1
-      PHP_CS_FIXER_IGNORE_ENV: 1
-    strategy:
-      fail-fast: false
-      matrix:
-        php-version: [ '8.5', '8.6' ]
+        variant: ['userland', 'native']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,9 +23,29 @@ jobs:
           php-version: ${{ matrix.php-version }}
           coverage: pcov
           tools: pie
-      - run: sudo apt install libsecp256k1-dev
-      - run: sudo pie install uma/secp256k1-php
+      - if: ${{ matrix.variant == 'native' }}
+        run: |
+          sudo apt install libsecp256k1-dev
+          sudo pie install uma/secp256k1-php
       - run: composer install
       - run: php vendor/bin/php-cs-fixer check -v
       - run: composer integration-node
       - run: php vendor/bin/phpunit
+      - if: ${{ matrix.php-version == '8.6' }}
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          file: build/coverage.xml
+          flag-name: test-${{ matrix.variant }}
+          format: clover
+          parallel: true
+
+  coveralls:
+    name: Finish Coveralls
+    needs: [test]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          carryforward: test-userland,test-native
+          parallel-finished: true
