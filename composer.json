@@ -71,6 +71,7 @@
         "bitcoin/bips": "dev-master",
         "c2sp/wycheproof": "dev-master",
         "friendsofphp/php-cs-fixer": "^3.95",
+        "phpunit/otr-report": "^1.1",
         "phpunit/phpunit": "^13.4",
         "sipa/bech32": "dev-master",
         "trezor/bip39": "dev-master"
@@ -83,7 +84,9 @@
         "integration-node": [
             "docker compose up --quiet-pull --wait",
             "jq -r '.blocks[]' tests/test-data.json | xargs -t -I{} docker compose exec -T node bitcoin-cli -regtest submitblock {}"
-        ]
+        ],
+        "otr-report": "@php vendor/bin/otr-report results build/otr-results.xml build/otr-report.html",
+        "otr-slowest": "@php vendor/bin/otr-report slowest build/otr-results.xml"
     },
     "config": {
         "sort-packages": true

@@ -28,6 +28,10 @@
         </report>
     </coverage>
 
+    <logging>
+        <otr outputFile="build/otr-results.xml" includeGitInformation="true"/>
+    </logging>
+
     <php>
         <env name="NODE_DEBUGLOG" value="0"/>
     </php>
